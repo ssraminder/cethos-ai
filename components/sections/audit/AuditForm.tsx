@@ -21,10 +21,11 @@ export function AuditForm({ locale = 'en' }: AuditFormProps) {
     setError(null)
     startTransition(async () => {
       try {
-        await submitAuditRequest(formData)
+        const result = await submitAuditRequest(formData)
+        if (result?.error) setError(result.error)
       } catch (e) {
         if (e instanceof Error && !e.message.includes('NEXT_REDIRECT')) {
-          setError(e.message)
+          setError('Something went wrong. Please try again, or email info@ascelo.ai.')
         }
       }
     })
@@ -34,6 +35,8 @@ export function AuditForm({ locale = 'en' }: AuditFormProps) {
     <form action={handleSubmit} className="space-y-6">
       {/* Honeypot — hidden from real users */}
       <input type="text" name="website_confirm" className="hidden" tabIndex={-1} autoComplete="off" />
+
+      <input type="hidden" name="locale" value={locale} />
 
       {/* Website URL */}
       <div>

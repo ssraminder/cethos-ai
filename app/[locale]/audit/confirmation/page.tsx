@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
-import { createClient } from '@supabase/supabase-js'
+import { getServiceClient } from '@/lib/supabase/service'
 import { CheckCircle, AlertTriangle, Shield, Globe, TrendingUp, Zap } from 'lucide-react'
 import type { TeaserResults } from '@/lib/audit/teaser'
 
@@ -34,10 +34,8 @@ export default async function ConfirmationPage({ searchParams }: Props) {
   const id = searchParams.id
   if (!id) notFound()
 
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
+  const supabase = getServiceClient()
+  if (!supabase) notFound()
 
   const { data: request } = await supabase
     .from('agp_audit_requests')
@@ -67,7 +65,7 @@ export default async function ConfirmationPage({ searchParams }: Props) {
   ]
 
   return (
-    <main className="min-h-screen bg-[#f9fafb] pt-20 md:pt-24">
+    <main className="min-h-screen bg-[#f9fafb]">
       {/* Banner */}
       <div className="bg-[#0A0F1E] py-8 text-center">
         <div className="inline-flex items-center gap-2 bg-green-500/20 text-green-400 text-sm font-heading font-semibold px-4 py-2 rounded-full mb-3">

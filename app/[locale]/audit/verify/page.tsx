@@ -2,10 +2,12 @@
 
 import { useState, useTransition } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { useLocale } from 'next-intl'
 import { verifyOtp, resendOtp } from '@/app/[locale]/audit/actions'
 import { Loader, Mail, RefreshCw } from 'lucide-react'
 
 export default function VerifyPage() {
+  const locale = useLocale()
   const searchParams = useSearchParams()
   const auditRequestId = searchParams.get('id') ?? ''
 
@@ -18,10 +20,11 @@ export default function VerifyPage() {
     setError(null)
     startTransition(async () => {
       try {
-        await verifyOtp(formData)
+        const result = await verifyOtp(formData)
+        if (result?.error) setError(result.error)
       } catch (e) {
         if (e instanceof Error && !e.message.includes('NEXT_REDIRECT')) {
-          setError(e.message)
+          setError('Something went wrong. Please try again, or email info@ascelo.ai.')
         }
       }
     })
@@ -32,10 +35,11 @@ export default function VerifyPage() {
     setError(null)
     startResend(async () => {
       try {
-        await resendOtp(auditRequestId)
-        setResendMsg('A new code has been sent to your email.')
-      } catch (e) {
-        setError(e instanceof Error ? e.message : 'Failed to resend. Please try again.')
+        const result = await resendOtp(auditRequestId)
+        if (result?.error) setError(result.error)
+        else setResendMsg('A new code has been sent to your email.')
+      } catch {
+        setError('Failed to resend. Please try again.')
       }
     })
   }
@@ -54,6 +58,7 @@ export default function VerifyPage() {
         </p>
 
         <form action={handleVerify} className="space-y-4">
+          <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="audit_request_id" value={auditRequestId} />
           <div>
             <label htmlFor="otp_code" className="sr-only">Verification code</label>

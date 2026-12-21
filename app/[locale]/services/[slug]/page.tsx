@@ -14,6 +14,7 @@ import { CaseStudyCard } from '@/components/shared/CaseStudyCard'
 import type { Service, ServiceDeliverable, CaseStudy } from '@/lib/types'
 import { CheckCircle, ChevronDown } from 'lucide-react'
 import Link from 'next/link'
+import { DEFAULT_OG_IMAGE } from '@/lib/site'
 
 interface Props {
   params: { locale: string; slug: string }
@@ -54,13 +55,14 @@ async function getService(slug: string): Promise<{ service: Service; deliverable
 
 export async function generateMetadata({ params: { slug, locale } }: Props): Promise<Metadata> {
   const result = await getService(slug)
-  if (!result) return { title: 'Service Not Found | Ascelo AI' }
+  if (!result) return { title: 'Service Not Found' }
   return {
-    title: `${result.service.title} | Ascelo AI`,
+    title: `${result.service.title}`,
     description: result.service.short_desc ?? undefined,
     openGraph: {
       title: `${result.service.title} | Ascelo AI`,
       description: result.service.short_desc ?? undefined,
+      images: [DEFAULT_OG_IMAGE],
       locale,
     },
   }
@@ -186,7 +188,7 @@ export default async function ServiceDetailPage({ params: { locale, slug } }: Pr
         />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-12">
           {displayCaseStudies.map((cs, i) => (
-            <CaseStudyCard key={cs.slug} caseStudy={cs} locale={locale} index={i} />
+            <CaseStudyCard key={cs.slug} caseStudy={cs} index={i} />
           ))}
         </div>
         <div className="text-center mt-8">

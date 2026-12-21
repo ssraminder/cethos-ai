@@ -59,7 +59,7 @@ export function Navbar({ locale = 'en' }: NavbarProps) {
   const switchLocale = (newLocale: string) => {
     setLangOpen(false)
     if (newLocale === 'en') {
-      document.cookie = 'NEXT_LOCALE=; path=/; max-age=0; SameSite=Lax'
+      document.cookie = 'NEXT_LOCALE=en; path=/; max-age=31536000; SameSite=Lax'
       setPendingLocale(null)
       router.push(switchLocalePath(newLocale))
     } else {

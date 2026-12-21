@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { submitContactForm } from '@/app/[locale]/contact/actions'
 import { motion } from 'framer-motion'
 import type { Transition } from 'framer-motion'
 import {
@@ -121,16 +122,18 @@ export function ContactPageClient() {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }))
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.name || !form.email) return
 
     setStatus('loading')
 
-    // Simulate a short delay, then show success
-    setTimeout(() => {
-      setStatus('success')
-    }, 800)
+    try {
+      const result = await submitContactForm(form)
+      setStatus(result.ok ? 'success' : 'error')
+    } catch {
+      setStatus('error')
+    }
   }
 
   const inputClass =
@@ -349,6 +352,13 @@ export function ContactPageClient() {
                         ))}
                       </select>
                     </div>
+
+                    {status === 'error' && (
+                      <p role="alert" className="font-body text-error text-sm bg-error-container/20 border border-error/30 px-4 py-3 rounded-lg">
+                        Something went wrong and your message was not sent. Please try again, or email us at{' '}
+                        <a href="mailto:info@ascelo.ai" className="underline">info@ascelo.ai</a>.
+                      </p>
+                    )}
 
                     {/* Submit */}
                     <button

@@ -1,7 +1,11 @@
 'use client'
 
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { useLocale } from 'next-intl'
 import { Link2, Share2, AtSign } from 'lucide-react'
+import { locales } from '@/i18n'
+import { localePrefix } from '@/lib/site'
 import { useCompanyInfo } from '@/lib/context/CompanyInfoContext'
 
 const serviceLinks = [
@@ -22,6 +26,10 @@ const companyLinks = [
 
 export function Footer() {
   const company = useCompanyInfo()
+  const locale = useLocale()
+  const pathname = usePathname()
+  const prefix = localePrefix(locale)
+  const pathWithoutLocale = prefix && pathname.startsWith(prefix) ? pathname.slice(prefix.length) : pathname
 
   return (
     <footer className="bg-[#0e1322] border-t border-outline-variant/15 w-full">
@@ -71,7 +79,7 @@ export function Footer() {
             {serviceLinks.map((link) => (
               <li key={link.href}>
                 <Link
-                  href={link.href}
+                  href={`${prefix}${link.href}`}
                   className="text-on-surface-variant hover:text-primary transition-colors duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
                 >
                   {link.label}
@@ -88,7 +96,7 @@ export function Footer() {
             {companyLinks.map((link) => (
               <li key={link.href}>
                 <Link
-                  href={link.href}
+                  href={`${prefix}${link.href}`}
                   className="text-on-surface-variant hover:text-primary transition-colors duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
                 >
                   {link.label}
@@ -128,12 +136,20 @@ export function Footer() {
       {/* Language row */}
       <div className="border-t border-outline-variant/10 px-8 lg:px-12">
         <div className="max-w-7xl mx-auto py-4 flex flex-wrap gap-4 text-sm">
-          {['EN', 'HI', 'AR', 'FR', 'PA'].map((lang, i) => (
+          {locales.map((lang, i) => (
             <span key={lang}>
-              <span className="text-on-surface-variant hover:text-primary transition-colors cursor-pointer">
+              <a
+                href={`${localePrefix(lang)}${pathWithoutLocale}` || '/'}
+                hrefLang={lang}
+                aria-current={lang === locale ? 'true' : undefined}
+                onClick={() => {
+                  document.cookie = `NEXT_LOCALE=${lang}; path=/; max-age=31536000; SameSite=Lax`
+                }}
+                className="uppercase text-on-surface-variant hover:text-primary transition-colors duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+              >
                 {lang}
-              </span>
-              {i < 4 && <span className="text-outline-variant ml-4">|</span>}
+              </a>
+              {i < locales.length - 1 && <span className="text-outline-variant ml-4">|</span>}
             </span>
           ))}
         </div>
@@ -143,10 +159,10 @@ export function Footer() {
       <div className="border-t border-outline-variant/10 py-8 px-8 lg:px-12 max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 text-on-surface-variant text-sm">
         <div>&copy; 2026 Ascelo AI. All rights reserved.</div>
         <div className="flex gap-8">
-          <Link href="/privacy" className="hover:text-primary transition-colors duration-300 cursor-pointer">
+          <Link href={`${prefix}/privacy`} className="hover:text-primary transition-colors duration-300 cursor-pointer">
             Privacy Policy
           </Link>
-          <Link href="/terms" className="hover:text-primary transition-colors duration-300 cursor-pointer">
+          <Link href={`${prefix}/terms`} className="hover:text-primary transition-colors duration-300 cursor-pointer">
             Terms
           </Link>
         </div>

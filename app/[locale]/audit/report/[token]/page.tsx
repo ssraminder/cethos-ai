@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { createClient } from '@supabase/supabase-js'
+import { getServiceClient } from '@/lib/supabase/service'
 import { CheckCircle, AlertTriangle, Globe, TrendingUp, Link2, Zap, Share2, FileText } from 'lucide-react'
 import type { ComprehensiveAuditResults } from '@/lib/audit/comprehensive-audit'
 import type { FreeAuditResults } from '@/lib/audit/free-audit'
@@ -14,7 +14,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
-    title: 'SEO Audit Report | Ascelo AI',
+    title: 'SEO Audit Report',
     description: 'Comprehensive SEO audit report powered by Ascelo AI',
     robots: 'noindex', // Don't index individual reports
   }
@@ -42,10 +42,8 @@ function PassFail({ label, pass, note }: { label: string; pass: boolean; note?: 
 }
 
 export default async function ReportPage({ params: { token, locale }, searchParams }: Props) {
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
+  const supabase = getServiceClient()
+  if (!supabase) notFound()
 
   const { data: request } = await supabase
     .from('agp_audit_requests')
@@ -64,7 +62,7 @@ export default async function ReportPage({ params: { token, locale }, searchPara
   const reportUrl = `${siteUrl}/audit/report/${token}`
 
   return (
-    <main className="min-h-screen bg-[#f9fafb] pt-20 md:pt-24">
+    <main className="min-h-screen bg-[#f9fafb]">
       {/* Header */}
       <div className="bg-[#0A0F1E] py-10">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">

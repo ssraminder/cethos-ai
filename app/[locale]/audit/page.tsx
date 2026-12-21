@@ -4,14 +4,14 @@ import { AuditForm } from '@/components/sections/audit/AuditForm'
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: 'Free Website SEO Audit | Ascelo AI',
+    title: 'Free Website SEO Audit',
     description: 'Get an instant free SEO audit for your website. Verify your email, receive detailed findings, and optionally upgrade to a $7.99 comprehensive report.',
   }
 }
 
 export default function AuditPage({ params: { locale } }: { params: { locale: string } }) {
   return (
-    <main className="min-h-screen bg-white pt-20 md:pt-24">
+    <main className="min-h-screen bg-white">
       {/* Hero */}
       <div className="bg-[#0A0F1E] py-16 md:py-24">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">

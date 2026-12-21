@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import type { Transition } from 'framer-motion'
-import { ArrowRight, ArrowUpRight, TrendingUp, Target, BarChart3, Users } from 'lucide-react'
+import { ArrowRight, TrendingUp, Target, BarChart3, Users } from 'lucide-react'
 
 /* ------------------------------------------------------------------ */
 /*  Animation helpers                                                  */
@@ -55,7 +55,6 @@ const caseStudies = [
     metricColor: 'text-primary',
     badge: '60% Cost Per Lead Reduction',
     badgeBg: 'bg-primary/10 text-primary',
-    href: '/case-studies/dubai-real-estate-leads',
     icon: Target,
   },
   {
@@ -67,7 +66,6 @@ const caseStudies = [
     metricColor: 'text-secondary',
     badge: '3x Conversion Rate Increase',
     badgeBg: 'bg-secondary/10 text-secondary',
-    href: '/case-studies/canada-immigration-cpl-reduction',
     icon: TrendingUp,
   },
   {
@@ -79,7 +77,6 @@ const caseStudies = [
     metricColor: 'text-tertiary',
     badge: '34 Keywords Ranking #1',
     badgeBg: 'bg-tertiary/10 text-tertiary',
-    href: '/case-studies/chandigarh-sme-organic-growth',
     icon: BarChart3,
   },
   {
@@ -91,7 +88,6 @@ const caseStudies = [
     metricColor: 'text-primary',
     badge: '45K WhatsApp Contacts Reached',
     badgeBg: 'bg-primary/10 text-primary',
-    href: '/case-studies/punjab-mla-campaign-voter-reach',
     icon: Users,
   },
 ]
@@ -226,7 +222,7 @@ export function CaseStudiesContent({ prefix }: CaseStudiesContentProps) {
           >
             {caseStudies.map((cs) => (
               <motion.div
-                key={cs.href}
+                key={cs.title}
                 variants={itemVariants}
                 className="group flex flex-col rounded-2xl border border-outline-variant bg-surface-container-high transition-all duration-300 hover:border-primary/40 hover:-translate-y-1 hover:shadow-[0_8px_30px_rgba(76,215,246,0.08)]"
               >
@@ -273,14 +269,6 @@ export function CaseStudiesContent({ prefix }: CaseStudiesContentProps) {
                       <TrendingUp className="w-3.5 h-3.5" />
                       {cs.badge}
                     </span>
-
-                    <Link
-                      href={`${prefix}${cs.href}`}
-                      className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-outline-variant text-on-surface-variant transition-all duration-300 cursor-pointer hover:bg-primary hover:text-on-primary hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                      aria-label={`Read case study: ${cs.title}`}
-                    >
-                      <ArrowUpRight className="w-5 h-5" />
-                    </Link>
                   </div>
                 </div>
               </motion.div>
