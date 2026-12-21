@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { motion } from 'framer-motion'
+import { localePrefix } from '@/lib/site'
 import { Calendar, Tag, ArrowRight, Sparkles, BarChart3, BookOpen, Briefcase } from 'lucide-react'
 
 const fadeUp = {
@@ -22,51 +23,28 @@ const cardGradients = [
 
 const cardIcons = [Sparkles, BarChart3, BookOpen, Briefcase]
 
-interface BlogPostData {
-  date: string
-  category: string
+export interface BlogListItem {
+  slug: string
   title: string
-  excerpt: string
-  tags: string[]
-  link: string
+  excerpt: string | null
+  tags: string[] | null
+  published_at: string | null
 }
 
-const posts: BlogPostData[] = [
-  {
-    date: '5 Apr 2026',
-    category: 'Strategy',
-    title: 'Navigating Multilingual Marketing: How AI and Local Expertise Drive ROI in India, UAE, and Canada',
-    excerpt: 'Discover how AI-powered multilingual marketing with local expertise drives ROI across India, UAE & Canada. Strategic insights for SMEs & diaspora brands.',
-    tags: ['MULTILINGUAL MARKETING', 'AI-POWERED TOOLS', 'LOCAL EXPERTISE'],
-    link: '/blog/navigating-multilingual-marketing-how-ai-and-local-expertise-en-1775364664468',
-  },
-  {
-    date: '5 Apr 2026',
-    category: 'Intelligence',
-    title: 'How AI-Powered Performance Marketing Is Changing the Game for SMEs in India, UAE, and Canada',
-    excerpt: 'Discover how AI-powered performance marketing is revolutionizing SME success in India, UAE, and Canada with actionable insights and local examples.',
-    tags: ['AI PERFORMANCE MARKETING', 'SME DIGITAL MARKETING', 'META ADS INDIA'],
-    link: '/blog/how-ai-powered-performance-marketing-is-changing-the-game-fo-en-1775360237860',
-  },
-  {
-    date: '5 Apr 2026',
-    category: 'Mastery',
-    title: 'Mastering Multilingual Marketing: How SMEs in India, UAE, and Canada Can Leverage AI for Local Success',
-    excerpt: 'Discover how SMEs in India, UAE, and Canada can master multilingual marketing using AI, enhancing engagement and local success.',
-    tags: ['MULTILINGUAL MARKETING', 'AI-POWERED TOOLS', 'SMES IN INDIA'],
-    link: '/blog/mastering-multilingual-marketing-how-smes-in-india-uae-and-c-en-1775359628191',
-  },
-  {
-    date: '5 Apr 2026',
-    category: 'Business',
-    title: 'Navigating Digital Marketing for Diaspora Businesses: Leveraging Multilingual Campaigns in India, UAE, and Canada',
-    excerpt: 'Discover how diaspora businesses can leverage multilingual campaigns to enhance local engagement with Ascelo AI\'s AI tools.',
-    tags: ['DIASPORA MARKETING', 'MULTILINGUAL CAMPAIGNS', 'AI MARKETING TOOLS'],
-    link: '/blog/navigating-digital-marketing-for-diaspora-businesses-leverag-en-1775359483852',
-  },
-]
+interface BlogPageClientProps {
+  posts: BlogListItem[]
+  locale: string
+}
 
-export function BlogPageClient() {
+function formatDate(value: string): string {
+  return new Date(value).toLocaleDateString('en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+  })
+}
+
+export function BlogPageClient({ posts, locale }: BlogPageClientProps) {
+  const prefix = localePrefix(locale)
+
   return (
     <main className="min-h-screen bg-background pt-24 md:pt-32 pb-20">
       {/* Hero */}
@@ -115,27 +93,29 @@ export function BlogPageClient() {
 
       {/* Blog Posts Grid */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 md:mt-12">
+        {posts.length === 0 && (
+          <p className="text-center font-body text-on-surface-variant">New articles are on the way.</p>
+        )}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
           {posts.map((post, i) => {
-            const IconComponent = cardIcons[i]
-            const isLastRow = i === 3
+            const IconComponent = cardIcons[i % cardIcons.length]
             return (
               <motion.div
-                key={post.link}
-                custom={i}
+                key={post.slug}
+                custom={i % 3}
                 variants={fadeUp}
                 initial="hidden"
                 whileInView="visible"
                 viewport={{ once: true, margin: '-40px' }}
-                className={`group flex ${isLastRow ? 'lg:col-start-2' : ''}`}
+                className="group flex"
               >
                 <Link
-                  href={post.link}
+                  href={`${prefix}/blog/${post.slug}`}
                   className="flex flex-col w-full rounded-xl border border-outline-variant/10 bg-[rgba(22,27,43,0.6)] backdrop-blur-sm overflow-hidden transition-all duration-300 hover:shadow-[0_0_30px_rgba(76,215,246,0.08)] hover:border-primary/20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   {/* Gradient header area (no image) */}
                   <div
-                    className={`relative h-40 sm:h-44 bg-gradient-to-br ${cardGradients[i]} flex items-center justify-center overflow-hidden`}
+                    className={`relative h-40 sm:h-44 bg-gradient-to-br ${cardGradients[i % cardGradients.length]} flex items-center justify-center overflow-hidden`}
                   >
                     {/* Abstract decorative shapes */}
                     <div className="absolute inset-0" aria-hidden="true">
@@ -148,16 +128,14 @@ export function BlogPageClient() {
 
                   {/* Card content */}
                   <div className="flex flex-col flex-1 p-5 sm:p-6">
-                    {/* Category + Date row */}
+                    {/* Date row */}
                     <div className="flex items-center gap-3 mb-3">
-                      <span className="text-xs font-headline font-semibold uppercase tracking-wider text-tertiary">
-                        {post.category}
-                      </span>
-                      <span className="text-on-surface-variant/30">|</span>
-                      <span className="flex items-center gap-1.5 text-xs text-on-surface-variant/60">
-                        <Calendar className="w-3.5 h-3.5" />
-                        {post.date}
-                      </span>
+                      {post.published_at && (
+                        <span className="flex items-center gap-1.5 text-xs text-on-surface-variant/60">
+                          <Calendar className="w-3.5 h-3.5" />
+                          {formatDate(post.published_at)}
+                        </span>
+                      )}
                     </div>
 
                     {/* Title */}
@@ -172,7 +150,7 @@ export function BlogPageClient() {
 
                     {/* Tags */}
                     <div className="flex flex-wrap gap-2 mt-4">
-                      {post.tags.map((tag) => (
+                      {(post.tags ?? []).slice(0, 3).map((tag) => (
                         <span
                           key={tag}
                           className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-medium uppercase tracking-wider text-on-surface-variant/60 bg-surface-container-lowest border border-outline-variant/15 px-2.5 py-1 rounded-full"

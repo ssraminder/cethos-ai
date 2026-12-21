@@ -21,10 +21,10 @@ export async function generateMetadata({ params: { slug, locale } }: Props): Pro
     .eq('published', true)
     .single()
 
-  if (!post) return { title: 'Post Not Found | Ascelo AI' }
+  if (!post) return { title: 'Post Not Found' }
 
   return {
-    title: `${post.title} | Ascelo AI`,
+    title: `${post.title}`,
     description: post.excerpt ?? undefined,
     openGraph: {
       title: post.title,

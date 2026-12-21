@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { CheckCircle, Clock, Mail, FileText } from 'lucide-react'
 
 export const metadata: Metadata = {
-  title: 'Payment Confirmed | Ascelo AI',
+  title: 'Payment Confirmed',
   description: 'Your comprehensive SEO audit is being generated. Check your inbox in ~15 minutes.',
 }
 

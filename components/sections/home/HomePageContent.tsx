@@ -3,7 +3,9 @@
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import type { Transition } from 'framer-motion'
+import { useLocale } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { localePrefix } from '@/lib/site'
 import {
   ArrowRight,
   CheckCircle2,
@@ -151,7 +153,6 @@ const CASE_STUDIES = [
     title: 'Dubai Real Estate: 85 Qualified Leads Per Month',
     hero: '85 Qualified Leads/Month',
     badges: ['60% CPL Reduction', '$1.2M Pipeline'],
-    href: '/case-studies/dubai-real-estate-leads',
   },
   {
     tag: 'Canada',
@@ -160,7 +161,6 @@ const CASE_STUDIES = [
     title: 'Canada Immigration Consultancy: 40% Lower CPL',
     hero: '40% CPL Reduction',
     badges: ['3x Conversion Rate', '#1 Punjabi Rankings'],
-    href: '/case-studies/canada-immigration-cpl-reduction',
   },
   {
     tag: 'India',
@@ -169,7 +169,6 @@ const CASE_STUDIES = [
     title: 'Chandigarh SME: 220% Organic Traffic Growth',
     hero: '220% Organic Traffic Growth',
     badges: ['34 Keywords #1', '18x ROI'],
-    href: '/case-studies/chandigarh-sme-organic-growth',
   },
 ]
 
@@ -230,6 +229,7 @@ export function HomePageContent() {
 /* ─── HERO ─── */
 
 function HeroSection() {
+  const prefix = localePrefix(useLocale())
   return (
     <section className="relative min-h-screen bg-background flex flex-col items-center justify-center text-center px-4 pt-24 overflow-hidden">
       {/* Radial gradient background effect */}
@@ -283,14 +283,14 @@ function HeroSection() {
           className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4"
         >
           <Link
-            href="/contact"
+            href={`${prefix}/contact`}
             className="inline-flex items-center gap-2 bg-gradient-to-r from-primary to-primary-container text-on-primary font-headline font-bold px-8 py-4 rounded-xl text-base md:text-lg transition-all duration-300 cursor-pointer shadow-lg shadow-primary/20 hover:shadow-primary/40 hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             Book a Free Strategy Call
             <ArrowRight className="w-5 h-5" />
           </Link>
           <Link
-            href="/case-studies"
+            href={`${prefix}/case-studies`}
             className="inline-flex items-center gap-2 border border-outline-variant hover:border-on-surface-variant text-on-surface font-headline font-semibold px-8 py-4 rounded-xl text-base md:text-lg transition-all duration-300 cursor-pointer hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             See Our Work
@@ -488,6 +488,7 @@ function DifferentiatorsSection() {
 /* ─── SERVICES ─── */
 
 function ServicesSection() {
+  const prefix = localePrefix(useLocale())
   return (
     <section className="bg-background w-full py-20 md:py-28">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -528,7 +529,7 @@ function ServicesSection() {
 
         <motion.div {...fadeUp(0.3)} className="mt-10 flex justify-center">
           <Link
-            href="/services"
+            href={`${prefix}/services`}
             className="inline-flex items-center gap-2 text-primary font-headline font-semibold hover:text-primary/80 transition-colors duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
           >
             View All 12 Services
@@ -543,6 +544,7 @@ function ServicesSection() {
 /* ─── CASE STUDIES ─── */
 
 function CaseStudiesSection() {
+  const prefix = localePrefix(useLocale())
   return (
     <section className="bg-surface-container-lowest w-full py-20 md:py-28">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -560,11 +562,8 @@ function CaseStudiesSection() {
           className="grid grid-cols-1 md:grid-cols-3 gap-6"
         >
           {CASE_STUDIES.map((cs) => (
-            <motion.div key={cs.href} variants={staggerItem} className="flex">
-              <Link
-                href={cs.href}
-                className="group flex flex-col w-full rounded-2xl border border-outline-variant/40 bg-surface-container-low hover:border-primary/30 overflow-hidden transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
+            <motion.div key={cs.title} variants={staggerItem} className="flex">
+              <div className="flex flex-col w-full rounded-2xl border border-outline-variant/40 bg-surface-container-low overflow-hidden">
                 {/* Hero metric area */}
                 <div className="relative px-6 pt-6 pb-8 bg-gradient-to-br from-surface-container to-surface-container-high">
                   <span
@@ -583,7 +582,7 @@ function CaseStudiesSection() {
 
                 {/* Bottom section */}
                 <div className="flex flex-col flex-1 px-6 py-5">
-                  <h3 className="font-headline font-semibold text-base text-on-surface mb-4 group-hover:text-primary transition-colors duration-300">
+                  <h3 className="font-headline font-semibold text-base text-on-surface mb-4">
                     {cs.title}
                   </h3>
                   <div className="flex flex-wrap gap-2 mt-auto">
@@ -598,14 +597,14 @@ function CaseStudiesSection() {
                     ))}
                   </div>
                 </div>
-              </Link>
+              </div>
             </motion.div>
           ))}
         </motion.div>
 
         <motion.div {...fadeUp(0.3)} className="mt-10 flex justify-center">
           <Link
-            href="/case-studies"
+            href={`${prefix}/case-studies`}
             className="inline-flex items-center gap-2 text-primary font-headline font-semibold hover:text-primary/80 transition-colors duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
           >
             View All Case Studies
@@ -734,6 +733,7 @@ function TestimonialsSection() {
 /* ─── FINAL CTA ─── */
 
 function FinalCtaSection() {
+  const prefix = localePrefix(useLocale())
   return (
     <section className="relative w-full py-24 md:py-32 bg-background overflow-hidden">
       {/* Radial gradient background */}
@@ -773,14 +773,14 @@ function FinalCtaSection() {
           className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4"
         >
           <Link
-            href="/contact"
+            href={`${prefix}/contact`}
             className="inline-flex items-center gap-2 bg-gradient-to-r from-primary to-primary-container text-on-primary font-headline font-bold px-8 py-4 rounded-xl text-base md:text-lg transition-all duration-300 cursor-pointer shadow-lg shadow-primary/20 hover:shadow-primary/40 hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             Get Your Free AI Audit
             <ArrowRight className="w-5 h-5" />
           </Link>
           <Link
-            href="/contact"
+            href={`${prefix}/contact`}
             className="inline-flex items-center gap-2 border border-outline-variant hover:border-on-surface-variant text-on-surface font-headline font-semibold px-8 py-4 rounded-xl text-base md:text-lg transition-all duration-300 cursor-pointer hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             Talk to a Specialist

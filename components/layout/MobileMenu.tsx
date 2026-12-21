@@ -52,7 +52,7 @@ export function MobileMenu({ isOpen, onClose, company, locale = 'en' }: MobileMe
 
   const switchLocale = (newLocale: string) => {
     if (newLocale === 'en') {
-      document.cookie = 'NEXT_LOCALE=; path=/; max-age=0; SameSite=Lax'
+      document.cookie = 'NEXT_LOCALE=en; path=/; max-age=31536000; SameSite=Lax'
     } else {
       document.cookie = `NEXT_LOCALE=${newLocale}; path=/; SameSite=Lax`
     }

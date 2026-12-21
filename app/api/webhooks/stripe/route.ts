@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { getStripe } from '@/lib/stripe'
+import { dispatchAudit } from '@/lib/audit/dispatch'
 
 export const runtime = 'nodejs'
 
@@ -49,12 +50,7 @@ export async function POST(req: NextRequest) {
     status: 'paid_pending',
   }).eq('id', auditRequestId)
 
-  // Fire-and-forget comprehensive audit
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://ascelo.ai'
-  fetch(`${baseUrl}/api/audit/run-comprehensive?id=${auditRequestId}`, {
-    method: 'POST',
-    headers: { 'X-Internal-Secret': process.env.INTERNAL_API_SECRET ?? '' },
-  }).catch(console.error)
+  await dispatchAudit('run-comprehensive', auditRequestId)
 
   return NextResponse.json({ received: true })
 }

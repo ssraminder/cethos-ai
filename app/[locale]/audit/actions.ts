@@ -2,17 +2,35 @@
 
 import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
-import { createClient } from '@supabase/supabase-js'
 import { getResend } from '@/lib/resend'
 import { renderOtpEmail } from '@/lib/email/audit-otp'
 import { runTeaser } from '@/lib/audit/teaser'
 import { captureScreenshot } from '@/lib/audit/screenshot'
+import { dispatchAudit } from '@/lib/audit/dispatch'
+import { getServiceClient } from '@/lib/supabase/service'
+import { localePrefix } from '@/lib/site'
 
-function getServiceClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
+// Next.js hides the message of errors thrown by server actions in production,
+// so anything the visitor should read is returned instead of thrown.
+export type AuditActionResult = { error: string }
+
+const UNAVAILABLE = 'The audit is temporarily unavailable. Please email info@ascelo.ai and we will run it for you.'
+const EMAIL_FAILED = 'We could not send your verification code. Please try again, or email info@ascelo.ai.'
+
+async function sendOtpEmail(to: string, subject: string, html: string): Promise<boolean> {
+  try {
+    const { error } = await getResend().emails.send({
+      from: 'Ascelo AI <noreply@ascelo.ai>',
+      to,
+      subject,
+      html,
+    })
+    if (error) throw error
+    return true
+  } catch (err) {
+    console.error('Audit OTP email failed:', err)
+    return false
+  }
 }
 
 function generateOtp(): string {
@@ -35,7 +53,7 @@ function normalizeUrl(raw: string): string {
 }
 
 // ─── submitAuditRequest ────────────────────────────────────────────────────
-export async function submitAuditRequest(formData: FormData) {
+export async function submitAuditRequest(formData: FormData): Promise<AuditActionResult | undefined> {
   const honeypot = formData.get('website_confirm') as string
   if (honeypot) return // Silently reject bots
 
@@ -48,17 +66,18 @@ export async function submitAuditRequest(formData: FormData) {
   const consent = formData.get('consent') === 'on'
 
   if (!websiteUrl || !fullName || !email || !consent) {
-    throw new Error('Please fill in all required fields and accept the terms.')
+    return { error: 'Please fill in all required fields and accept the terms.' }
   }
 
   let normalizedUrl: string
   try {
     normalizedUrl = normalizeUrl(websiteUrl)
-  } catch (e) {
-    throw new Error('Please enter a valid website URL.')
+  } catch {
+    return { error: 'Please enter a valid website URL.' }
   }
 
   const supabase = getServiceClient()
+  if (!supabase) return { error: UNAVAILABLE }
   const headersList = headers()
   const ip = headersList.get('x-forwarded-for')?.split(',')[0]?.trim() ?? headersList.get('x-real-ip') ?? null
 
@@ -72,7 +91,7 @@ export async function submitAuditRequest(formData: FormData) {
       .select('*', { count: 'exact', head: true })
       .eq('ip_address', ip)
       .gte('created_at', dayAgo)
-    if ((ipCount ?? 0) >= 3) throw new Error('Too many requests from this IP. Please try again tomorrow.')
+    if ((ipCount ?? 0) >= 3) return { error: 'Too many requests from this IP. Please try again tomorrow.' }
   }
 
   const { count: emailCount } = await supabase
@@ -80,7 +99,7 @@ export async function submitAuditRequest(formData: FormData) {
     .select('*', { count: 'exact', head: true })
     .eq('email', email.toLowerCase())
     .gte('created_at', dayAgo)
-  if ((emailCount ?? 0) >= 2) throw new Error('Too many requests from this email. Please try again tomorrow.')
+  if ((emailCount ?? 0) >= 2) return { error: 'Too many requests from this email. Please try again tomorrow.' }
 
   const domain = new URL(normalizedUrl).hostname
   const { count: domainCount } = await supabase
@@ -88,7 +107,7 @@ export async function submitAuditRequest(formData: FormData) {
     .select('*', { count: 'exact', head: true })
     .ilike('website_url', `%${domain}%`)
     .gte('created_at', dayAgo)
-  if ((domainCount ?? 0) >= 1) throw new Error('This domain was already audited in the last 24 hours.')
+  if ((domainCount ?? 0) >= 1) return { error: 'This domain was already audited in the last 24 hours.' }
 
   // Create audit request
   const { data: auditRequest, error: insertError } = await supabase
@@ -107,7 +126,7 @@ export async function submitAuditRequest(formData: FormData) {
     .select('id')
     .single()
 
-  if (insertError || !auditRequest) throw new Error('Failed to create audit request. Please try again.')
+  if (insertError || !auditRequest) return { error: 'Failed to create audit request. Please try again.' }
 
   // Generate and store OTP
   const otp = generateOtp()
@@ -120,27 +139,32 @@ export async function submitAuditRequest(formData: FormData) {
   })
 
   // Send OTP email
-  const resend = getResend()
-  await resend.emails.send({
-    from: 'Ascelo AI <noreply@ascelo.ai>',
-    to: email,
-    subject: `${otp} — Your Ascelo AI verification code`,
-    html: renderOtpEmail(otp, normalizedUrl, fullName),
-  })
+  const sent = await sendOtpEmail(
+    email,
+    `${otp} — Your Ascelo AI verification code`,
+    renderOtpEmail(otp, normalizedUrl, fullName)
+  )
+  if (!sent) {
+    // Remove the request so that a retry is not blocked by the daily limits
+    await supabase.from('agp_audit_requests').delete().eq('id', auditRequest.id)
+    return { error: EMAIL_FAILED }
+  }
 
-  redirect(`/audit/verify?id=${auditRequest.id}`)
+  const locale = formData.get('locale') as string | null
+  redirect(`${localePrefix(locale)}/audit/verify?id=${auditRequest.id}`)
 }
 
 // ─── verifyOtp ────────────────────────────────────────────────────────────
-export async function verifyOtp(formData: FormData) {
+export async function verifyOtp(formData: FormData): Promise<AuditActionResult | undefined> {
   const auditRequestId = formData.get('audit_request_id') as string
   const otpCode = (formData.get('otp_code') as string)?.trim()
 
   if (!auditRequestId || !otpCode || otpCode.length !== 6) {
-    throw new Error('Please enter the 6-digit code.')
+    return { error: 'Please enter the 6-digit code.' }
   }
 
   const supabase = getServiceClient()
+  if (!supabase) return { error: UNAVAILABLE }
 
   // Get valid OTP
   const { data: otpRecord } = await supabase
@@ -153,13 +177,13 @@ export async function verifyOtp(formData: FormData) {
     .limit(1)
     .single()
 
-  if (!otpRecord) throw new Error('Code expired or not found. Please request a new one.')
-  if (otpRecord.attempts >= 5) throw new Error('Too many failed attempts. Please request a new code.')
+  if (!otpRecord) return { error: 'Code expired or not found. Please request a new one.' }
+  if (otpRecord.attempts >= 5) return { error: 'Too many failed attempts. Please request a new code.' }
 
   // Increment attempts
   await supabase.from('agp_audit_otps').update({ attempts: otpRecord.attempts + 1 }).eq('id', otpRecord.id)
 
-  if (otpRecord.otp_code !== otpCode) throw new Error('Incorrect code. Please try again.')
+  if (otpRecord.otp_code !== otpCode) return { error: 'Incorrect code. Please try again.' }
 
   // Mark OTP verified
   await supabase.from('agp_audit_otps').update({ verified: true }).eq('id', otpRecord.id)
@@ -191,20 +215,17 @@ export async function verifyOtp(formData: FormData) {
       screenshot_url: screenshot,
     }).eq('id', auditRequestId)
 
-    // Fire-and-forget free audit
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://ascelo.ai'
-    fetch(`${baseUrl}/api/audit/run-free?id=${auditRequestId}`, {
-      method: 'POST',
-      headers: { 'X-Internal-Secret': process.env.INTERNAL_API_SECRET ?? '' },
-    }).catch(console.error)
+    await dispatchAudit('run-free', auditRequestId)
   }
 
-  redirect(`/audit/confirmation?id=${auditRequestId}`)
+  const locale = formData.get('locale') as string | null
+  redirect(`${localePrefix(locale)}/audit/confirmation?id=${auditRequestId}`)
 }
 
 // ─── resendOtp ────────────────────────────────────────────────────────────
-export async function resendOtp(auditRequestId: string) {
+export async function resendOtp(auditRequestId: string): Promise<AuditActionResult | undefined> {
   const supabase = getServiceClient()
+  if (!supabase) return { error: UNAVAILABLE }
 
   const { data: request } = await supabase
     .from('agp_audit_requests')
@@ -213,7 +234,7 @@ export async function resendOtp(auditRequestId: string) {
     .eq('email_verified', false)
     .single()
 
-  if (!request) throw new Error('Request not found.')
+  if (!request) return { error: 'Request not found.' }
 
   // Check resend throttle: 1 per 60s
   const { data: lastOtp } = await supabase
@@ -226,7 +247,7 @@ export async function resendOtp(auditRequestId: string) {
 
   if (lastOtp) {
     const diff = Date.now() - new Date(lastOtp.created_at).getTime()
-    if (diff < 60 * 1000) throw new Error('Please wait 60 seconds before requesting a new code.')
+    if (diff < 60 * 1000) return { error: 'Please wait 60 seconds before requesting a new code.' }
   }
 
   // Check max 3 resends
@@ -234,7 +255,7 @@ export async function resendOtp(auditRequestId: string) {
     .from('agp_audit_otps')
     .select('*', { count: 'exact', head: true })
     .eq('audit_request_id', auditRequestId)
-  if ((count ?? 0) >= 4) throw new Error('Maximum resends reached. Please start a new audit request.')
+  if ((count ?? 0) >= 4) return { error: 'Maximum resends reached. Please start a new audit request.' }
 
   // Expire old OTPs
   await supabase.from('agp_audit_otps')
@@ -252,11 +273,10 @@ export async function resendOtp(auditRequestId: string) {
     expires_at: expiresAt,
   })
 
-  const resend = getResend()
-  await resend.emails.send({
-    from: 'Ascelo AI <noreply@ascelo.ai>',
-    to: request.email,
-    subject: `${otp} — Your new Ascelo AI verification code`,
-    html: renderOtpEmail(otp, request.website_url, request.full_name),
-  })
+  const sent = await sendOtpEmail(
+    request.email,
+    `${otp} — Your new Ascelo AI verification code`,
+    renderOtpEmail(otp, request.website_url, request.full_name)
+  )
+  if (!sent) return { error: EMAIL_FAILED }
 }

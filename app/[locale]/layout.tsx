@@ -7,6 +7,7 @@ import { Footer } from '@/components/layout/Footer'
 import { CompanyInfoProvider } from '@/lib/context/CompanyInfoContext'
 import type { CompanyInfo } from '@/lib/types'
 import { locales, rtlLocales, type Locale } from '@/i18n'
+import { DEFAULT_OG_IMAGE, SITE_URL } from '@/lib/site'
 import { notFound } from 'next/navigation'
 
 const FALLBACK_COMPANY: CompanyInfo = {
@@ -52,12 +53,13 @@ async function getCompanyInfo(): Promise<CompanyInfo> {
 export async function generateMetadata({ params: { locale } }: { params: { locale: string } }): Promise<Metadata> {
   const company = await getCompanyInfo()
   return {
+    metadataBase: new URL(SITE_URL),
     title: { default: company.agency_name, template: `%s | ${company.agency_name}` },
     description: company.tagline ?? 'AI-Powered Marketing & Automation for Growing Businesses',
     icons: company.favicon_url ? [{ rel: 'icon', url: company.favicon_url }] : undefined,
     openGraph: {
       siteName: company.agency_name,
-      images: company.og_image_url ? [company.og_image_url] : [],
+      images: [company.og_image_url ?? DEFAULT_OG_IMAGE],
     },
   }
 }

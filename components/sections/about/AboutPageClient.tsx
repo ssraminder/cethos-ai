@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import { useLocale } from 'next-intl'
+import { localePrefix } from '@/lib/site'
 import { motion } from 'framer-motion'
 import type { Transition } from 'framer-motion'
 import {
@@ -416,7 +418,7 @@ export function AboutPageClient() {
 
               <motion.div {...fadeUp(0.3)} className="mt-8">
                 <Link
-                  href="/contact"
+                  href={`${localePrefix(useLocale())}/contact`}
                   className="inline-flex items-center gap-2 bg-gradient-to-r from-primary to-primary-container text-on-primary font-headline font-semibold px-8 py-4 rounded-xl text-base md:text-lg transition-all duration-300 cursor-pointer shadow-lg shadow-primary/20 hover:shadow-primary/30 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   Get a Free Audit

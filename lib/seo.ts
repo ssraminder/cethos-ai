@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Metadata } from 'next'
+import { DEFAULT_OG_IMAGE, SITE_URL } from '@/lib/site'
 
 interface SeoConfig {
   page_path: string
@@ -15,6 +16,16 @@ interface SeoConfig {
   schema_json: Record<string, unknown>[] | null
   hreflang: Record<string, string> | null
   custom_head_tags: string[] | null
+}
+
+/** hreflang values are stored without a scheme (ascelo.ai/fr), which browsers read as a relative path. */
+function absoluteUrl(href: string): string {
+  return /^https?:\/\//.test(href) ? href : `https://${href.replace(/^\/+/, '')}`
+}
+
+/** Images configured on this site's own domain were never uploaded, so use the bundled one. */
+function resolveOgImage(image: string | null): string {
+  return image && !image.startsWith(SITE_URL) ? image : DEFAULT_OG_IMAGE
 }
 
 function getSupabaseClient() {
@@ -89,20 +100,25 @@ export async function generateSeoMetadata(
     return overrides ?? { title: 'Ascelo AI' }
   }
 
+  const ogImage = resolveOgImage(config.og_image)
+
   return {
-    title: config.meta_title ?? (overrides?.title as string | undefined) ?? 'Ascelo AI',
+    // Titles in agp_seo_config are complete, so skip the layout's "%s | agency" template
+    title: config.meta_title
+      ? { absolute: config.meta_title }
+      : overrides?.title ?? 'Ascelo AI',
     description: config.meta_description ?? undefined,
     robots: (config.robots ?? 'index, follow') as string,
     alternates: {
       canonical: config.canonical_url ?? undefined,
       languages: config.hreflang
-        ? (Object.fromEntries(Object.entries(config.hreflang)) as Record<string, string>)
+        ? Object.fromEntries(Object.entries(config.hreflang).map(([lang, href]) => [lang, absoluteUrl(href)]))
         : undefined,
     },
     openGraph: {
       title: config.og_title ?? config.meta_title ?? undefined,
       description: config.og_description ?? config.meta_description ?? undefined,
-      images: config.og_image ? [config.og_image] : [],
+      images: [ogImage],
       type: (config.og_type as 'website' | 'article') ?? 'website',
       locale,
     },
@@ -110,7 +126,7 @@ export async function generateSeoMetadata(
       card: 'summary_large_image',
       title: config.og_title ?? config.meta_title ?? undefined,
       description: config.og_description ?? config.meta_description ?? undefined,
-      images: config.og_image ? [config.og_image] : undefined,
+      images: [ogImage],
     },
   }
 }
