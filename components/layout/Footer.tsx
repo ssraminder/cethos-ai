@@ -29,7 +29,10 @@ export function Footer() {
   const locale = useLocale()
   const pathname = usePathname()
   const prefix = localePrefix(locale)
-  const pathWithoutLocale = prefix && pathname.startsWith(prefix) ? pathname.slice(prefix.length) : pathname
+  // Prerendered pages report the internal path, which starts with the default locale too (/en/about)
+  const [, firstSegment] = pathname.split('/')
+  const hasLocale = (locales as readonly string[]).includes(firstSegment)
+  const pathWithoutLocale = (hasLocale ? pathname.slice(firstSegment.length + 1) : pathname).replace(/^\/$/, '')
 
   return (
     <footer className="bg-[#0e1322] border-t border-outline-variant/15 w-full">
